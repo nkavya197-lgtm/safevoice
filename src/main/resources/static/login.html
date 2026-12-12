@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeVoice — Investigator login</title>
+<style>
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#f4f7f7;color:#10222e;
+       display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
+  .card{background:#fff;border:1px solid #dce5e5;border-radius:16px;padding:34px;width:min(420px,92vw);
+        box-shadow:0 4px 24px rgba(16,34,46,.08)}
+  .logo{font-size:30px;font-weight:800;color:#0b4444;text-align:center}
+  .logo span{color:#e8a33d}
+  p.sub{text-align:center;color:#5b6b74;margin:8px 0 22px;font-size:14px;line-height:1.5}
+  label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+  input{width:100%;padding:11px 13px;border:1px solid #dce5e5;border-radius:10px;font-size:15px;box-sizing:border-box}
+  button{width:100%;background:#0e5a5a;color:#fff;border:none;padding:13px;border-radius:10px;
+         font-size:15px;font-weight:700;cursor:pointer;margin-top:20px}
+  button:hover{background:#0b4444}
+  .msg{padding:12px 16px;border-radius:10px;font-size:14px;margin-bottom:14px;display:none}
+  .err{background:#fdecea;color:#922b21}.ok{background:#e8f6ec;color:#1e6b3c}
+  .demo{margin-top:22px;background:#f4f7f7;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.7}
+  .demo a{color:#0e5a5a;font-weight:700;cursor:pointer;text-decoration:none}
+  .back{display:block;text-align:center;margin-top:18px;color:#0e5a5a;font-size:14px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">Safe<span>Voice</span></div>
+  <p class="sub">Investigator login. Reporters never need an account —<br>anonymity is the point.</p>
+  <div class="msg err" id="err">Invalid username or password.</div>
+  <div class="msg ok" id="out">You have been logged out.</div>
+  <form method="post" action="/login">
+    <input type="hidden" name="_csrf" id="csrf">
+    <label>Username</label>
+    <input name="username" id="username" autocomplete="username" required>
+    <label>Password</label>
+    <input name="password" id="password" type="password" autocomplete="current-password" required>
+    <button type="submit">Log in</button>
+  </form>
+  <div class="demo"><strong>Demo accounts (click to fill):</strong><br>
+    <a onclick="fill('admin','admin123')">admin / admin123</a> — ADMIN<br>
+    <a onclick="fill('investigator','investigator123')">investigator / investigator123</a> — INVESTIGATOR
+  </div>
+  <a class="back" href="/">← Back to anonymous reporting</a>
+</div>
+<script>
+  const m = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+  if(m) document.getElementById('csrf').value = decodeURIComponent(m[1]);
+  const q = new URLSearchParams(location.search);
+  if(q.has('error')) document.getElementById('err').style.display = 'block';
+  if(q.has('logout')) document.getElementById('out').style.display = 'block';
+  function fill(u, p){
+    document.getElementById('username').value = u;
+    document.getElementById('password').value = p;
+  }
+</script>
+</body>
+</html>

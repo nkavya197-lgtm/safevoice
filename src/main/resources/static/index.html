@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeVoice — AI identity-scrubbing for anonymous whistleblowing</title>
+<style>
+  :root{--ink:#10222e;--teal:#0e5a5a;--teal2:#0b4444;--accent:#e8a33d;--bg:#f4f7f7;--card:#fff;
+        --muted:#5b6b74;--line:#dce5e5;--red:#c0392b;--amber:#d4820a;--green:#1e8449}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(120deg,var(--teal2),var(--teal));color:#fff;padding:18px 24px;
+         display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  .logo{font-size:26px;font-weight:800;letter-spacing:.5px}
+  .logo span{color:var(--accent)}
+  nav button{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;padding:8px 16px;
+             border-radius:20px;cursor:pointer;font-size:14px;margin-left:8px}
+  nav button:hover,nav button.active{background:#fff;color:var(--teal2)}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 18px 60px}
+  .hero{text-align:center;padding:38px 16px 10px}
+  .hero h1{font-size:clamp(28px,5vw,44px);line-height:1.15;color:var(--teal2)}
+  .hero h1 em{color:var(--accent);font-style:normal}
+  .hero p{color:var(--muted);max-width:680px;margin:16px auto 0;font-size:17px;line-height:1.55}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:30px 0}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .step b{display:inline-block;background:var(--teal);color:#fff;width:30px;height:30px;border-radius:50%;
+          text-align:center;line-height:30px;margin-bottom:10px}
+  .step h3{margin-bottom:6px;font-size:16px}.step p{color:var(--muted);font-size:14px;line-height:1.5}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;margin:20px 0;
+        box-shadow:0 2px 10px rgba(16,34,46,.05)}
+  .card h2{color:var(--teal2);margin-bottom:6px}
+  .card .sub{color:var(--muted);font-size:14px;margin-bottom:18px;line-height:1.5}
+  label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+  input,select,textarea{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
+                        font-size:15px;font-family:inherit;background:#fff}
+  textarea{min-height:150px;resize:vertical;line-height:1.55}
+  .btn{background:var(--teal);color:#fff;border:none;padding:13px 26px;border-radius:10px;font-size:15px;
+       font-weight:700;cursor:pointer;margin-top:18px}
+  .btn:hover{background:var(--teal2)} .btn:disabled{opacity:.55;cursor:wait}
+  .btn.secondary{background:#fff;color:var(--teal);border:2px solid var(--teal)}
+  .btn.accent{background:var(--accent);color:#3a2703}
+  .privacy{background:#eef6f3;border:1px solid #cfe5da;border-radius:12px;padding:14px 18px;
+           font-size:14px;line-height:1.55;margin-top:18px;color:#23443a}
+  .scores{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin:20px 0}
+  .score{text-align:center;background:var(--bg);border-radius:14px;padding:18px}
+  .score .num{font-size:44px;font-weight:800}
+  .score .lbl{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:1px}
+  .arrow{font-size:30px;color:var(--accent);font-weight:800}
+  .bar{height:10px;background:#e3eaea;border-radius:6px;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;border-radius:6px;transition:width .6s}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.cols{grid-template-columns:1fr}.scores{grid-template-columns:1fr}.arrow{transform:rotate(90deg);text-align:center}}
+  .pane{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;line-height:1.6;
+        font-size:15px;white-space:pre-wrap;word-break:break-word}
+  .pane h4{margin-bottom:8px;color:var(--teal2)}
+  .change{border-left:4px solid var(--accent);background:#fdf7ec;border-radius:0 10px 10px 0;
+          padding:12px 16px;margin:10px 0;font-size:14px;line-height:1.55}
+  .change .type{font-weight:800;color:var(--amber);font-size:12px;letter-spacing:1px}
+  .change s{color:var(--red)} .change .rep{color:var(--green);font-weight:600}
+  .code{font-size:clamp(24px,5vw,38px);font-weight:800;letter-spacing:3px;text-align:center;
+        background:var(--ink);color:var(--accent);padding:22px;border-radius:14px;margin:18px 0;
+        font-family:'Courier New',monospace}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+  .stat .n{font-size:32px;font-weight:800;color:var(--teal2)}
+  .stat .l{color:var(--muted);font-size:13px;margin-top:4px}
+  .filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin:16px 0}
+  @media(max-width:760px){.filters{grid-template-columns:1fr 1fr}}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+  tr.row{cursor:pointer} tr.row:hover{background:#eef6f3}
+  .badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700}
+  .b-rec{background:#e8f0fe;color:#1a56db}.b-rev{background:#fef3c7;color:#92400e}
+  .b-act{background:#d1fae5;color:#065f46}.b-clo{background:#e5e7eb;color:#374151}
+  .b-gem{background:#ede9fe;color:#5b21b6}.b-rule{background:#ffedd5;color:#9a3412}
+  .timeline{border-left:3px solid var(--line);margin:16px 0 0 8px;padding-left:22px}
+  .timeline div{position:relative;padding:8px 0}
+  .timeline div::before{content:'';position:absolute;left:-30px;top:14px;width:13px;height:13px;
+                        border-radius:50%;background:var(--teal)}
+  .timeline .when{color:var(--muted);font-size:13px}
+  .hidden{display:none}
+  .toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:#fff;padding:14px 20px;
+         border-radius:12px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:50;max-width:90vw}
+  .pager{display:flex;gap:10px;align-items:center;margin-top:16px;font-size:14px;color:var(--muted)}
+  .pager button{padding:7px 16px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:26px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Safe<span>Voice</span></div>
+  <nav>
+    <button id="nav-home" class="active" onclick="show('home')">Report</button>
+    <button id="nav-track" onclick="show('track')">Track my case</button>
+    <button id="nav-admin" onclick="show('admin')">Investigators</button>
+    <span id="whoami" style="font-size:14px;margin-left:10px"></span>
+  </nav>
+</header>
+
+<div class="wrap">
+
+  <!-- HOME / REPORT -->
+  <section id="view-home">
+    <div class="hero">
+      <h1>Anonymous tools protect your name.<br><em>SafeVoice protects your words.</em></h1>
+      <p>Your phrasing, the details only you could know, the exact date — all of it can identify you.
+         SafeVoice analyses your report for identity leaks, scores how identifiable it is, and scrubs it
+         before anyone sees it. You approve every change.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><b>1</b><h3>Write it your way</h3><p>Describe what happened in your own words. No account, no name, nothing stored yet.</p></div>
+      <div class="step"><b>2</b><h3>See your risk score</h3><p>AI finds the details that could identify you and shows your identifiability risk, before and after scrubbing.</p></div>
+      <div class="step"><b>3</b><h3>Approve the scrub</h3><p>Every change is explained. Edit the safe version until you're comfortable — then submit.</p></div>
+      <div class="step"><b>4</b><h3>Track anonymously</h3><p>You get a one-time tracking code. It's the only key to your case — we store only its hash.</p></div>
+    </div>
+
+    <div class="card">
+      <h2>Make a report</h2>
+      <p class="sub">Nothing is saved at this step. Analysis happens first; you decide what gets submitted.</p>
+      <label>Title</label>
+      <input id="f-title" maxlength="300" placeholder="e.g. Kickbacks in vendor selection">
+      <label>Category</label>
+      <select id="f-category">
+        <option>Harassment</option><option>Fraud</option><option>Safety</option>
+        <option>Corruption</option><option>Discrimination</option><option>Other</option>
+      </select>
+      <label>What happened?</label>
+      <textarea id="f-text" maxlength="8000" placeholder="Write freely — names, dates, places. SafeVoice will find the risky details before anything is submitted."></textarea>
+      <button class="btn accent" id="btn-analyse" onclick="analyse()">Analyse &amp; scrub my report</button>
+      <div class="privacy"><strong>Privacy by design:</strong> your original words are never stored.
+        Only the scrubbed version you approve is saved. No account, no IP logging, and your tracking
+        code is stored only as a one-way hash.</div>
+    </div>
+  </section>
+
+  <!-- REVIEW -->
+  <section id="view-review" class="hidden">
+    <div class="card">
+      <h2>Review your scrubbed report</h2>
+      <p class="sub">Scrubbed by <span id="r-source" class="badge b-rule">RULE</span>
+        &nbsp;Check every change below. You can edit the safe version and re-analyse before submitting.</p>
+      <div class="scores">
+        <div class="score"><div class="lbl">Identifiability risk — before</div>
+          <div class="num" id="r-before">–</div><div class="bar"><i id="r-before-bar"></i></div></div>
+        <div class="arrow">→</div>
+        <div class="score"><div class="lbl">Identifiability risk — after</div>
+          <div class="num" id="r-after">–</div><div class="bar"><i id="r-after-bar"></i></div></div>
+      </div>
+      <div class="cols">
+        <div class="pane"><h4>Your original (never stored)</h4><div id="r-original"></div></div>
+        <div class="pane"><h4>Safe version (this is what gets submitted)</h4><div id="r-scrubbed"></div></div>
+      </div>
+      <h3 style="margin:22px 0 4px;color:var(--teal2)">What was changed — and why</h3>
+      <div id="r-changes"></div>
+      <label>Edit the safe version if you want</label>
+      <textarea id="r-edit"></textarea>
+      <button class="btn secondary" onclick="reanalyse()">Re-analyse edited version</button>
+      <button class="btn" id="btn-submit" onclick="submitReport()">Submit anonymously</button>
+      <button class="btn secondary" onclick="show('home')">Start over</button>
+    </div>
+  </section>
+
+  <!-- SUCCESS -->
+  <section id="view-success" class="hidden">
+    <div class="card" style="text-align:center">
+      <h2>Report submitted</h2>
+      <p class="sub">Your scrubbed report is in. Your original words were discarded.<br>
+        Save this tracking code now — it is shown <strong>only once</strong> and is the only way to follow your case.</p>
+      <div class="code" id="s-code"></div>
+      <button class="btn secondary" onclick="copyCode()">Copy code</button>
+      <button class="btn" onclick="show('track')">Track my case</button>
+    </div>
+  </section>
+
+  <!-- TRACK -->
+  <section id="view-track" class="hidden">
+    <div class="card">
+      <h2>Track your case</h2>
+      <p class="sub">Enter the tracking code you received when you submitted. Demo codes to try:
+        <strong>SV-DEMO-0001</strong> to <strong>SV-DEMO-0004</strong>.</p>
+      <label>Tracking code</label>
+      <input id="t-code" placeholder="SV-XXXX-XXXX-XXXX" style="text-transform:uppercase">
+      <button class="btn" onclick="track()">Check status</button>
+      <div id="t-result"></div>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="view-admin" class="hidden">
+    <div class="stats" id="a-stats"></div>
+    <div class="card">
+      <h2>Cases</h2>
+      <p class="sub">Investigators only ever see scrubbed reports. Originals do not exist in this system.</p>
+      <div class="filters">
+        <input id="a-search" placeholder="Search title or text…" oninput="debounceLoad()">
+        <select id="a-category" onchange="loadCases(0)"><option value="">All categories</option>
+          <option>Harassment</option><option>Fraud</option><option>Safety</option>
+          <option>Corruption</option><option>Discrimination</option><option>Other</option></select>
+        <select id="a-status" onchange="loadCases(0)"><option value="">All statuses</option>
+          <option>RECEIVED</option><option>UNDER_REVIEW</option><option>ACTION_TAKEN</option><option>CLOSED</option></select>
+        <select id="a-source" onchange="loadCases(0)"><option value="">All sources</option>
+          <option>GEMINI</option><option>RULE</option></select>
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>#</th><th>Title</th><th>Category</th><th>Status</th><th>Risk</th><th>Source</th><th>Received</th></tr></thead>
+        <tbody id="a-rows"></tbody>
+      </table></div>
+      <div class="pager"><button onclick="loadCases(page-1)">← Prev</button>
+        <span id="a-pager"></span><button onclick="loadCases(page+1)">Next →</button></div>
+    </div>
+    <div class="card hidden" id="a-detail"></div>
+  </section>
+</div>
+
+<footer>SafeVoice — the AI assists, it does not gate. Built by Nalla Kavya.</footer>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+let state = {title:'', category:'', original:'', scrubbed:'', riskBefore:0, riskAfter:0, source:'RULE'};
+let page = 0, totalPages = 1, debounceTimer = null;
+
+function show(view){
+  ['home','review','success','track','admin'].forEach(v =>
+    document.getElementById('view-'+v).classList.toggle('hidden', v !== view));
+  ['home','track','admin'].forEach(v =>
+    document.getElementById('nav-'+v).classList.toggle('active', v === view));
+  if(view === 'admin') loadAdmin();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.remove('hidden');
+  setTimeout(() => t.classList.add('hidden'), 4200);
+}
+function csrf(){
+  const m = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
+}
+async function api(path, options = {}){
+  options.headers = Object.assign({'Content-Type':'application/json','X-XSRF-TOKEN':csrf()}, options.headers || {});
+  const res = await fetch(path, options);
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.error || ('Request failed (' + res.status + ')'));
+  return data;
+}
+function esc(s){ const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
+function riskColor(r){ return r >= 60 ? 'var(--red)' : r >= 30 ? 'var(--amber)' : 'var(--green)'; }
+
+async function analyse(){
+  const title = document.getElementById('f-title').value.trim();
+  const category = document.getElementById('f-category').value;
+  const text = document.getElementById('f-text').value.trim();
+  if(!title || !text){ toast('Please add a title and describe what happened.'); return; }
+  const btn = document.getElementById('btn-analyse');
+  btn.disabled = true; btn.textContent = 'Analysing…';
+  try{
+    const r = await api('/api/analyse', {method:'POST', body: JSON.stringify({title, category, text})});
+    state = {title, category, original:text, scrubbed:r.scrubbedText,
+             riskBefore:r.riskBefore, riskAfter:r.riskAfter, source:r.source};
+    renderReview(r.changes);
+    show('review');
+  }catch(e){ toast(e.message); }
+  btn.disabled = false; btn.textContent = 'Analyse & scrub my report';
+}
+
+function renderReview(changes){
+  document.getElementById('r-original').textContent = state.original;
+  document.getElementById('r-scrubbed').textContent = state.scrubbed;
+  document.getElementById('r-edit').value = state.scrubbed;
+  const src = document.getElementById('r-source');
+  src.textContent = state.source;
+  src.className = 'badge ' + (state.source === 'GEMINI' ? 'b-gem' : 'b-rule');
+  for(const [id, bar, val] of [['r-before','r-before-bar',state.riskBefore],
+                               ['r-after','r-after-bar',state.riskAfter]]){
+    const el = document.getElementById(id);
+    el.textContent = val + '%'; el.style.color = riskColor(val);
+    const b = document.getElementById(bar);
+    b.style.width = val + '%'; b.style.background = riskColor(val);
+  }
+  document.getElementById('r-changes').innerHTML = changes.length
+    ? changes.map(c => `<div class="change"><span class="type">${esc(c.type)}</span><br>
+        <s>${esc(c.original)}</s> → <span class="rep">${esc(c.replacement)}</span><br>${esc(c.reason)}</div>`).join('')
+    : '<p style="color:var(--muted)">No identity leaks detected. Your report already looks safe.</p>';
+}
+
+async function reanalyse(){
+  const text = document.getElementById('r-edit').value.trim();
+  if(!text){ toast('The safe version cannot be empty.'); return; }
+  try{
+    const r = await api('/api/analyse', {method:'POST',
+      body: JSON.stringify({title:state.title, category:state.category, text})});
+    state.original = text; state.scrubbed = r.scrubbedText;
+    state.riskAfter = r.riskAfter; state.source = r.source;
+    renderReview(r.changes);
+    toast('Re-analysed. Risk is now ' + r.riskAfter + '%.');
+  }catch(e){ toast(e.message); }
+}
+
+async function submitReport(){
+  const scrubbedText = document.getElementById('r-edit').value.trim();
+  if(!scrubbedText){ toast('The safe version cannot be empty.'); return; }
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true; btn.textContent = 'Submitting…';
+  try{
+    const r = await api('/api/submit', {method:'POST', body: JSON.stringify({
+      title: state.title, category: state.category, scrubbedText,
+      riskBefore: state.riskBefore, riskAfter: state.riskAfter, source: state.source})});
+    document.getElementById('s-code').textContent = r.trackingCode;
+    document.getElementById('t-code').value = r.trackingCode;
+    show('success');
+  }catch(e){ toast(e.message); }
+  btn.disabled = false; btn.textContent = 'Submit anonymously';
+}
+
+function copyCode(){
+  navigator.clipboard.writeText(document.getElementById('s-code').textContent)
+    .then(() => toast('Tracking code copied. Keep it somewhere safe.'));
+}
+
+function statusBadge(s){
+  const map = {RECEIVED:'b-rec', UNDER_REVIEW:'b-rev', ACTION_TAKEN:'b-act', CLOSED:'b-clo'};
+  return `<span class="badge ${map[s] || 'b-clo'}">${esc(s.replaceAll('_',' '))}</span>`;
+}
+
+async function track(){
+  const code = document.getElementById('t-code').value.trim();
+  if(!code){ toast('Enter your tracking code.'); return; }
+  const box = document.getElementById('t-result');
+  try{
+    const r = await api('/api/track?code=' + encodeURIComponent(code));
+    box.innerHTML = `<div style="margin-top:22px">
+      <p><strong>Category:</strong> ${esc(r.category)} &nbsp; <strong>Status:</strong> ${statusBadge(r.status)}</p>
+      <p style="color:var(--muted);font-size:14px;margin-top:6px">Submitted ${new Date(r.submittedAt).toLocaleString()}</p>
+      <div class="timeline">${r.updates.map(u => `<div>${statusBadge(u.status)}
+        <div>${esc(u.note || '')}</div>
+        <div class="when">${new Date(u.createdAt).toLocaleString()}</div></div>`).join('')}</div></div>`;
+  }catch(e){
+    box.innerHTML = `<p style="margin-top:20px;color:var(--red)">${esc(e.message)} Check the code and try again.</p>`;
+  }
+}
+
+async function loadAdmin(){
+  try{
+    const me = await api('/api/me');
+    document.getElementById('whoami').innerHTML =
+      esc(me.username) + ' (' + esc(me.role) + ') · <a href="#" onclick="logout();return false" style="color:#fff">Log out</a>';
+  }catch(e){
+    window.location.href = '/login.html';
+    return;
+  }
+  try{
+    const s = await api('/api/admin/stats');
+    document.getElementById('a-stats').innerHTML = [
+      [s.totalCases, 'Total cases'],
+      [s.averageRiskBefore + '% → ' + s.averageRiskAfter + '%', 'Average identifiability risk'],
+      [s.averageRiskReduction + ' pts', 'Average risk reduction'],
+      [s.aiSharePercent + '%', 'AI-scrubbed (Gemini)'],
+      [(s.byStatus.UNDER_REVIEW || 0), 'Under review'],
+      [(s.byStatus.RECEIVED || 0), 'Awaiting review']
+    ].map(([n,l]) => `<div class="stat"><div class="n">${esc(String(n))}</div><div class="l">${esc(l)}</div></div>`).join('');
+  }catch(e){ toast(e.message); }
+  loadCases(0);
+}
+
+function debounceLoad(){ clearTimeout(debounceTimer); debounceTimer = setTimeout(() => loadCases(0), 350); }
+
+async function loadCases(p){
+  if(p < 0 || (totalPages && p >= totalPages && p !== 0)) return;
+  const q = new URLSearchParams({
+    search: document.getElementById('a-search').value,
+    category: document.getElementById('a-category').value,
+    status: document.getElementById('a-status').value,
+    source: document.getElementById('a-source').value,
+    page: p, size: 10, sort: 'id,desc'});
+  try{
+    const r = await api('/api/admin/cases?' + q);
+    page = r.page; totalPages = r.totalPages;
+    document.getElementById('a-rows').innerHTML = r.content.map(c => `<tr class="row" onclick="openCase(${c.id})">
+      <td>${c.id}</td><td><strong>${esc(c.title)}</strong></td><td>${esc(c.category)}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td><span style="color:${riskColor(c.riskBefore)};font-weight:700">${c.riskBefore}%</span> →
+          <span style="color:${riskColor(c.riskAfter)};font-weight:700">${c.riskAfter}%</span></td>
+      <td><span class="badge ${c.source === 'GEMINI' ? 'b-gem' : 'b-rule'}">${esc(c.source)}</span></td>
+      <td>${new Date(c.createdAt).toLocaleDateString()}</td></tr>`).join('')
+      || '<tr><td colspan="7" style="color:var(--muted)">No cases match.</td></tr>';
+    document.getElementById('a-pager').textContent =
+      'Page ' + (r.page + 1) + ' of ' + Math.max(1, r.totalPages) + ' · ' + r.totalElements + ' case(s)';
+  }catch(e){ toast(e.message); }
+}
+
+async function openCase(id){
+  try{
+    const c = await api('/api/admin/cases/' + id);
+    const box = document.getElementById('a-detail');
+    box.classList.remove('hidden');
+    box.innerHTML = `<h2>Case #${c.id}: ${esc(c.title)}</h2>
+      <p class="sub">${esc(c.category)} · ${statusBadge(c.status)} ·
+        Risk ${c.riskBefore}% → ${c.riskAfter}% ·
+        <span class="badge ${c.source === 'GEMINI' ? 'b-gem' : 'b-rule'}">${esc(c.source)}</span> ·
+        Received ${new Date(c.createdAt).toLocaleString()}</p>
+      <div class="pane">${esc(c.scrubbedText)}</div>
+      <label>Update status (the reporter sees this note via their tracking code)</label>
+      <div class="cols">
+        <select id="d-status">
+          ${['RECEIVED','UNDER_REVIEW','ACTION_TAKEN','CLOSED']
+            .map(s => `<option ${s === c.status ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+        <input id="d-note" placeholder="Public update note for the reporter">
+      </div>
+      <button class="btn" onclick="saveStatus(${c.id})">Save update</button>
+      <h3 style="margin:24px 0 4px;color:var(--teal2)">Reporter timeline</h3>
+      <div class="timeline">${c.updates.map(u => `<div>${statusBadge(u.status)}
+        <div>${esc(u.note)}</div><div class="when">${new Date(u.createdAt).toLocaleString()}</div></div>`).join('')}</div>
+      <h3 style="margin:24px 0 4px;color:var(--teal2)">Audit history</h3>
+      ${c.audit.length ? c.audit.map(a => `<p style="font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)">
+        <strong>${esc(a.actor)}</strong> · ${esc(a.action)} · ${esc(a.details)}
+        <span style="color:var(--muted)">(${new Date(a.createdAt).toLocaleString()})</span></p>`).join('')
+        : '<p style="color:var(--muted);font-size:14px">No investigator actions yet.</p>'}`;
+    box.scrollIntoView({behavior:'smooth'});
+  }catch(e){ toast(e.message); }
+}
+
+async function saveStatus(id){
+  try{
+    await api('/api/admin/cases/' + id + '/status', {method:'POST', body: JSON.stringify({
+      status: document.getElementById('d-status').value,
+      note: document.getElementById('d-note').value})});
+    toast('Case updated. The reporter will see this via their tracking code.');
+    loadAdmin(); openCase(id);
+  }catch(e){ toast(e.message); }
+}
+
+async function logout(){
+  await fetch('/logout', {method:'POST', headers:{'X-XSRF-TOKEN':csrf()}});
+  window.location.href = '/';
+}
+
+if(new URLSearchParams(location.search).get('admin') === '1') show('admin');
+</script>
+</body>
+</html>
